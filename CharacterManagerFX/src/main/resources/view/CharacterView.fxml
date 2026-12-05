@@ -97,7 +97,7 @@
         <ScrollPane fitToWidth="true"
                     style="-fx-background: #12141d; -fx-background-color: #12141d; -fx-border-color: transparent;">
             <content>
-                <VBox fx:id="characterListContainer" spacing="10.0"
+                <VBox fx:id="characterListContainer" spacing="12.0"
                       style="-fx-background-color: #12141d;">
                     <padding>
                         <Insets bottom="18.0" left="18.0" right="18.0" top="18.0" />
