@@ -1,151 +1,99 @@
-# CONTRACT.md
-# CHARACTER MANAGER v0.7 – MVC TEAM CONTRACT
+# MVC Integration Contract — Character Manager v0.7 (Sprint #7)
 
-## 1. Informasi Proyek
+**Repository:** `Character-Manager-fx--tp16_kel11-`  
+**Kelompok:** 11  
+**Aturan Utama:** Hanya pemilik peran yang boleh mengubah file miliknya. Perubahan titik sambung di dokumen ini harus disepakati bersama sebelum di-merge ke `main`.
 
-- Nama Proyek: Character Manager v0.7
-- Mata Kuliah: Pemrograman Visual
-- Kelompok: 12
-- Arsitektur: Model-View-Controller (MVC)
-- Teknologi: Java 17, JavaFX 21, FXML, Maven
+---
 
-## 2. Pembagian Tanggung Jawab
+## 1. Pembagian Peran & Hak Akses Berkas
 
-| Role | Tanggung Jawab | Branch |
-|---|---|---|
-| Model Manager | Mengelola data karakter dan aturan bisnis | feature/model |
-| View Manager | Membuat tampilan menggunakan FXML | feature/view |
-| Controller Manager | Menghubungkan View dengan Model dan menangani event | feature/controller |
+| Peran | Nama & NIM | Branch | Berkas / Folder Milik Peran |
+| :--- | :--- | :--- | :--- |
+| **Model Manager** | [Nama Anggota 1] ([NIM]) | `feature/model` | `src/main/java/com/unpri/charactermanager/model/*`, `ModelCheck.java` |
+| **View Manager** | [Nama Anggota 2] ([NIM]) | `feature/view` | `src/main/resources/com/unpri/charactermanager/CharacterView.fxml` |
+| **Controller Manager** | [Nama Anggota 3] ([NIM]) | `feature/controller` | `pom.xml`, `CharacterManagerApp.java`, `CharacterController.java` |
 
-Setiap anggota hanya diperbolehkan mengubah file yang menjadi tanggung jawab role masing-masing. Perubahan terhadap file anggota lain harus disampaikan melalui Pull Request atau kesepakatan kelompok.
+*(Catatan: Sesuaikan path `com/unpri/charactermanager` dengan struktur package project Maven kelompok kalian).*
 
-## 3. Model Contract
+---
 
-Model bertanggung jawab mengelola data dan aturan bisnis aplikasi.
+## 2. Kontrak Layer Model (`package model`)
 
-File Model:
-- Character.java
-- CharacterType.java
-- CharacterManager.java
+Aturan bisnis tetap sama seperti v0.6. **Dilarang keras** mengimpor `javafx.*` atau `javax.swing.*` di dalam package ini.
 
-Method Model yang dapat digunakan Controller:
+### A. Enum `CharacterType`
+Nilai konstanta yang tersedia untuk diisi ke `ComboBox` oleh Controller:
+* `WARRIOR`
+* `MAGE`
+* `ARCHER`
+* `ROGUE` *(sesuaikan dengan enum v0.6 kelompok kalian)*
 
-| Method | Fungsi |
-|---|---|
-| isNameTaken(String name) | Memeriksa apakah nama karakter sudah digunakan |
-| addCharacter(Character character) | Menambahkan karakter |
-| getAllCharacters() | Mengambil seluruh karakter |
-| getTotalCharacters() | Menghitung jumlah karakter |
-| getAverageLevel() | Menghitung rata-rata level karakter |
+### B. Class `Character`
+* **Constructor:** `public Character(String name, CharacterType type, int level)`
+  * Melempar `IllegalArgumentException` jika `name` null/kosong, `type` null, atau `level < 1` / `level > 99`.
+* **Getter yang digunakan View/Controller:**
+  * `public String getName()`
+  * `public CharacterType getType()`
+  * `public int getLevel()`
+  * `public int getHitPoints()`
+  * `public int getAttackPower()`
 
-Pembuatan karakter menggunakan constructor:
+### C. Class `CharacterManager`
+Method yang boleh dipanggil oleh `CharacterController` di Sprint #7:
 
-`new Character(name, type, level)`
+| Method Signature | Return Type | Keterangan & Perilaku |
+| :--- | :--- | :--- |
+| `isNameTaken(String name)` | `boolean` | Mengecek apakah nama karakter sudah terdaftar (case-insensitive). |
+| `addCharacter(Character c)` | `boolean` | Menambahkan karakter ke daftar. Mengembalikan `false` jika duplikat. |
+| `getAllCharacters()` | `List<Character>` | Mengembalikan salinan (*defensive copy*) seluruh karakter. |
+| `getTotalCharacters()` | `int` | Mengembalikan total karakter saat ini. |
+| `getAverageLevel()` | `double` | Menghitung rata-rata level seluruh karakter. Mengembalikan `0.0` jika daftar kosong. |
 
-Controller dapat membaca informasi karakter melalui getter:
-- getName()
-- getType()
-- getLevel()
-- getHitPoints()
-- getAttackPower()
+---
 
-Ketentuan Model:
-1. Model tidak boleh mengimpor JavaFX.
-2. Model tidak boleh mengimpor Swing.
-3. Aturan bisnis tetap mengikuti proyek Swing v0.6.
-4. Penambahan method hanya diperbolehkan sesuai ketentuan tugas.
+## 3. Kontrak Layer View (`CharacterView.fxml`)
 
-## 4. View Contract
+Struktur root menggunakan `BorderPane` yang dirancang di Scene Builder. Semua `fx:id` di bawah ini bersifat **case-sensitive** dan wajib sama persis dengan anotasi `@FXML` di `CharacterController`.
 
-View bertanggung jawab menampilkan antarmuka aplikasi melalui file CharacterView.fxml.
+### A. Daftar `fx:id` Komponen UI
 
-Komponen FXML yang digunakan:
+| Posisi Layout | Tipe Komponen JavaFX | `fx:id` | Keterangan Fungsi |
+| :--- | :--- | :--- | :--- |
+| **Left (`VBox` Form)** | `TextField` | `nameField` | Input nama karakter |
+| **Left (`VBox` Form)** | `ComboBox<CharacterType>` | `typeComboBox` | Pilihan class/role karakter |
+| **Left (`VBox` Form)** | `TextField` | `levelField` | Input angka level (1–99) |
+| **Left (`VBox` Form)** | `Button` | `saveButton` | Tombol simpan karakter baru |
+| **Left (`VBox` Form)** | `Button` | `resetButton` | Tombol bersihkan form & pesan error |
+| **Left (`VBox` Form)** | `Label` | `messageLabel` | Menampilkan pesan error validasi atau status sukses |
+| **Center (`ScrollPane` > `VBox`)** | `VBox` | `characterListVBox` | Container vertikal tempat kartu karakter dirender |
+| **Center (`VBox` / Top)** | `Label` | `emptyStateLabel` | *(Opsional)* Pesan saat daftar karakter masih kosong |
+| **Top (`HBox`)** | `CheckBox` | `filterMageCheckBox` | **Fitur Tambahan Kelompok:** Filter tampilkan hanya karakter bertipe `MAGE` |
+| **Bottom (`HBox` Status)** | `Label` | `statusTotalLabel` | Menampilkan jumlah total karakter (contoh: `Total: 0`) |
+| **Bottom (`HBox` Status)** | `Label` | `statusAvgLabel` | Menampilkan rata-rata level (contoh: `Rata-rata Level: 0.0`) |
 
-| fx:id | Komponen | Fungsi |
-|---|---|---|
-| nameField | TextField | Input nama karakter |
-| levelField | TextField | Input level karakter |
-| typeComboBox | ComboBox | Memilih jenis karakter |
-| characterListBox | VBox | Menampilkan daftar karakter |
-| messageLabel | Label | Menampilkan pesan validasi |
-| totalLabel | Label | Menampilkan jumlah karakter |
-| averageLabel | Label | Menampilkan rata-rata level |
-| mageOnlyCheckBox | CheckBox | Menyaring karakter MAGE |
+### B. Daftar Event Handler (`onAction`)
 
-Handler yang digunakan:
-- handleSave()
-- handleReset()
-- refreshList()
+| Komponen (`fx:id`) | Atribut FXML (`onAction`) | Nama Method di `CharacterController` |
+| :--- | :--- | :--- |
+| `saveButton` | `onAction="#handleSave"` | `@FXML private void handleSave()` |
+| `resetButton` | `onAction="#handleReset"` | `@FXML private void handleReset()` |
+| `filterMageCheckBox` | `onAction="#handleFilterChange"` | `@FXML private void handleFilterChange()` |
 
-Ketentuan View:
-1. Tampilan dibuat menggunakan FXML.
-2. Root layout menggunakan BorderPane.
-3. Form input berada di bagian kiri.
-4. Daftar karakter berada di bagian tengah.
-5. Informasi jumlah dan rata-rata berada di bagian bawah.
-6. View tidak boleh mengelola aturan bisnis secara langsung.
+---
 
-## 5. Controller Contract
+## 4. Kontrak Layer Controller (`CharacterController.java` & `CharacterManagerApp.java`)
 
-Controller bertugas menghubungkan View dengan Model.
-
-File Controller:
-- CharacterController.java
-
-Tanggung jawab Controller:
-1. Menginisialisasi komponen FXML melalui initialize().
-2. Menerima objek CharacterManager melalui setManager().
-3. Memvalidasi input pengguna.
-4. Menangani tombol Save.
-5. Menangani tombol Reset.
-6. Memperbarui daftar karakter melalui refreshList().
-7. Menampilkan jumlah karakter dan rata-rata level.
-8. Menangani filter karakter MAGE.
-
-Alur penyimpanan karakter:
-
-1. Pengguna mengisi nama, level, dan jenis karakter.
-2. Pengguna menekan tombol Save.
-3. Controller memeriksa kelengkapan input.
-4. Controller memeriksa format level.
-5. Controller memeriksa nama duplikat.
-6. Jika valid, Controller membuat objek Character.
-7. Controller memanggil addCharacter() pada Model.
-8. Controller menjalankan refreshList().
-9. View menampilkan karakter yang berhasil ditambahkan.
-
-## 6. Aturan Validasi
-
-| Kondisi | Tindakan |
-|---|---|
-| Nama kosong | Menampilkan pesan kesalahan |
-| Nama duplikat | Menolak penambahan karakter |
-| Level kosong | Menampilkan pesan kesalahan |
-| Level bukan angka | Menampilkan pesan kesalahan |
-| Level di luar ketentuan | Menolak input sesuai aturan Model |
-| Data valid | Menambahkan karakter |
-
-Validasi dilakukan pada Controller, sedangkan aturan bisnis tetap menjadi tanggung jawab Model.
-
-## 7. Aturan Kolaborasi Git
-
-Setiap anggota bekerja pada branch masing-masing:
-
-- feature/model
-- feature/view
-- feature/controller
-
-Ketentuan:
-1. Tidak melakukan commit langsung ke main.
-2. Setiap anggota wajib membuat minimal 5 meaningful commits.
-3. Setiap anggota wajib membuat minimal 2 Pull Request.
-4. Pull Request harus melalui proses review.
-5. Setiap anggota wajib memberikan review sesuai rotasi kelompok.
-6. Merge dilakukan setelah perubahan diperiksa.
-7. Tag v0.7 dibuat setelah seluruh implementasi selesai dan diuji.
-
-## 8. Kesepakatan Akhir
-
-Seluruh anggota kelompok menyetujui pembagian tanggung jawab, aturan penamaan komponen, method, validasi, serta prosedur kolaborasi Git yang telah ditetapkan dalam dokumen ini.
-
-Contract ini digunakan sebagai pedoman bersama selama pengembangan Character Manager v0.7 agar integrasi Model, View, dan Controller dapat berjalan dengan baik.
+1. **Injeksi Dependency:** `CharacterManagerApp` memuat `CharacterView.fxml`, mengambil instance controller lewat `loader.getController()`, lalu memanggil `controller.setManager(manager)`.
+2. **Inisialisasi (`initialize()`):** Hanya mengisi opsi `typeComboBox` (`CharacterType.values()`) dan mengatur state awal UI. Pemanggilan `refreshList()` dilakukan di dalam `setManager()`, bukan `initialize()`.
+3. **Alur Simpan (`handleSave()`):**
+   * Membaca `nameField.getText().trim()`, `typeComboBox.getValue()`, dan `levelField.getText().trim()`.
+   * Menangkap `NumberFormatException` saat parsing level dengan `Integer.parseInt()`.
+   * Memanggil `manager.isNameTaken()` sebelum membuat objek `new Character(...)`.
+   * Menangkap `IllegalArgumentException` dari konstruktor `Character`.
+   * Jika sukses disimpan lewat `manager.addCharacter()`, bersihkan form dan panggil `refreshList()`.
+4. **Alur Reset (`handleReset()`):**
+   * Mengosongkan `nameField`, `levelField`, mereset pilihan `typeComboBox`, dan mengosongkan teks `messageLabel` tanpa mengubah data di `CharacterManager`.
+5. **Pembaruan Tampilan (`refreshList()`):**
+   * Mengosongkan `characterListVBox`, mengambil data dari `manager.getAllCharacters()`, menerapkan filter jika `filterMageCheckBox.isSelected()`, lalu merender kartu karakter.
+   * Memperbarui `statusTotalLabel` dari `manager.getTotalCharacters()` dan `statusAvgLabel` dari `manager.getAverageLevel()`.
